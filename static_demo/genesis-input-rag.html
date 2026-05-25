@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Genesis Input RAG Visualizer</title>
+  <style>
+    :root {
+      --bg: #f7faf9;
+      --ink: #10212b;
+      --muted: #5e707a;
+      --line: #d8e3e6;
+      --panel: #ffffff;
+      --teal: #0f766e;
+      --red: #b91c1c;
+      --orange: #dc6b19;
+      --gold: #c9970b;
+      --green: #0f766e;
+      --blue: #245c83;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header {
+      padding: 24px 32px 18px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 44px);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+    h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      letter-spacing: 0;
+    }
+    p {
+      color: var(--muted);
+      line-height: 1.55;
+      margin: 8px 0 0;
+      max-width: 980px;
+    }
+    main { padding: 24px 32px 40px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      min-width: 0;
+    }
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+    .metric-label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+    .metric-value {
+      margin-top: 6px;
+      font-size: 34px;
+      font-weight: 820;
+    }
+    .metric-detail {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      border: 1px solid #cbd9dd;
+      border-radius: 8px;
+      padding: 12px;
+      color: var(--ink);
+      font: inherit;
+      line-height: 1.45;
+      background: #fbfdfd;
+    }
+    button {
+      margin-top: 10px;
+      border: 0;
+      border-radius: 7px;
+      padding: 10px 14px;
+      background: var(--teal);
+      color: white;
+      font-weight: 780;
+      cursor: pointer;
+    }
+    .brief {
+      white-space: pre-wrap;
+      border-left: 4px solid var(--teal);
+      background: #f0fbf8;
+      border-radius: 6px;
+      padding: 14px 16px;
+      color: #17313b;
+      line-height: 1.45;
+      min-height: 210px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border-bottom: 1px solid #e6eef0;
+      padding: 9px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      color: #42535d;
+      font-size: 12px;
+      text-transform: uppercase;
+      background: #f7fafb;
+    }
+    .table-wrap {
+      max-height: 360px;
+      overflow: auto;
+      border: 1px solid #e2ebee;
+      border-radius: 8px;
+    }
+    .pill {
+      display: inline-block;
+      min-width: 70px;
+      text-align: center;
+      border-radius: 999px;
+      padding: 4px 8px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .Critical { background: var(--red); }
+    .High { background: var(--orange); }
+    .Medium { background: var(--gold); }
+    .Low { background: var(--green); }
+    .bars { display: grid; gap: 11px; }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 82px 1fr 48px;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .bar-track {
+      height: 16px;
+      border-radius: 999px;
+      background: #edf3f4;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--blue);
+    }
+    .scatter {
+      position: relative;
+      height: 330px;
+      border-left: 1px solid #b9c8ce;
+      border-bottom: 1px solid #b9c8ce;
+      margin: 10px 10px 30px 34px;
+      background:
+        linear-gradient(to right, transparent 24%, #edf3f4 25%, transparent 26%, transparent 49%, #edf3f4 50%, transparent 51%, transparent 74%, #edf3f4 75%, transparent 76%),
+        linear-gradient(to top, transparent 24%, #edf3f4 25%, transparent 26%, transparent 49%, #edf3f4 50%, transparent 51%, transparent 74%, #edf3f4 75%, transparent 76%);
+    }
+    .dot {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      transform: translate(-50%, 50%);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 5px rgba(0,0,0,.25);
+      cursor: default;
+    }
+    .axis-x, .axis-y {
+      position: absolute;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .axis-x { left: 34px; right: 10px; bottom: 0; text-align: center; }
+    .axis-y { left: -26px; top: 150px; transform: rotate(-90deg); }
+    .terms {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .term {
+      border: 1px solid #e2ebee;
+      border-radius: 8px;
+      padding: 12px;
+      background: #fbfdfd;
+    }
+    .term strong { display: block; margin-bottom: 5px; }
+    .term span { color: var(--muted); font-size: 13px; line-height: 1.4; }
+    @media (max-width: 920px) {
+      header, main { padding-left: 18px; padding-right: 18px; }
+      .span-3, .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
+      .terms { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Genesis Input RAG Visualizer</h1>
+    <p>Prototype for explaining how structured corrosion and asset-integrity input data can be retrieved, visualized, and turned into a human-reviewed technical briefing.</p>
+  </header>
+
+  <main>
+    <section class="grid" id="metrics"></section>
+
+    <section class="grid" style="margin-top:16px">
+      <div class="panel span-5">
+        <h2>Ask the input data</h2>
+        <textarea id="query">Which assets show high corrosion risk and need mitigation review?</textarea>
+        <button id="run">Retrieve evidence</button>
+      </div>
+      <div class="panel span-7">
+        <h2>Engineer review briefing</h2>
+        <div class="brief" id="brief"></div>
+      </div>
+    </section>
+
+    <section class="grid" style="margin-top:16px">
+      <div class="panel span-7">
+        <h2>Retrieved evidence</h2>
+        <div class="table-wrap">
+          <table id="results"></table>
+        </div>
+      </div>
+      <div class="panel span-5">
+        <h2>Shortest predicted failure windows</h2>
+        <div class="bars" id="bars"></div>
+      </div>
+    </section>
+
+    <section class="grid" style="margin-top:16px">
+      <div class="panel span-6">
+        <h2>Risk matrix</h2>
+        <div style="position:relative">
+          <div class="scatter" id="scatter"></div>
+          <div class="axis-y">Wall loss (%)</div>
+          <div class="axis-x">Corrosion rate (mpy)</div>
+        </div>
+      </div>
+      <div class="panel span-6">
+        <h2>Industry terms to brush up on</h2>
+        <div class="terms" id="terms"></div>
+      </div>
+    </section>
+
+    <section class="panel span-12" style="margin-top:16px">
+      <h2>Full evidence table</h2>
+      <div class="table-wrap">
+        <table id="allRows"></table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const rows = [
+      {asset_id:"PL-104",asset_type:"Pipeline",site:"North Field",system:"Produced water line",material:"Carbon steel",environment:"Sour wet gas",corrosion_mechanism:"CO2/H2S corrosion",corrosion_rate_mpy:17.8,wall_loss_pct:31.4,last_inspection_days:412,risk_score:91,predicted_failure_months:5,recommendation:"Schedule targeted ultrasonic inspection and review inhibitor dosage",engineer_notes:"High water cut and sour service; previous UT grid showed localized thinning near elbow."},
+      {asset_id:"TK-022",asset_type:"Storage tank",site:"South Terminal",system:"Crude storage",material:"Carbon steel",environment:"External coastal exposure",corrosion_mechanism:"External atmospheric corrosion",corrosion_rate_mpy:6.1,wall_loss_pct:18.7,last_inspection_days:540,risk_score:76,predicted_failure_months:14,recommendation:"Inspect coating breakdown and prioritize shell repair plan",engineer_notes:"Coating holiday observed during visual inspection; drainage around tank pad is poor."},
+      {asset_id:"SS-318",asset_type:"Sewer main",site:"East Basin",system:"Wastewater trunk",material:"Concrete",environment:"H2S headspace",corrosion_mechanism:"MIC concrete corrosion",corrosion_rate_mpy:9.7,wall_loss_pct:24.2,last_inspection_days:688,risk_score:84,predicted_failure_months:9,recommendation:"Collect coupon data and assess lining rehabilitation",engineer_notes:"Odor complaints and elevated sulfide readings suggest active MIC conditions."},
+      {asset_id:"PL-211",asset_type:"Pipeline",site:"North Field",system:"Gas gathering line",material:"Carbon steel",environment:"Dry gas",corrosion_mechanism:"Low-risk general corrosion",corrosion_rate_mpy:1.8,wall_loss_pct:6.4,last_inspection_days:210,risk_score:38,predicted_failure_months:44,recommendation:"Continue routine monitoring",engineer_notes:"Dry gas operation and stable pressure profile; no recent anomaly growth."},
+      {asset_id:"HX-077",asset_type:"Heat exchanger",site:"Refinery Unit 2",system:"Cooling water loop",material:"Stainless steel",environment:"Chloride cooling water",corrosion_mechanism:"Chloride pitting",corrosion_rate_mpy:12.5,wall_loss_pct:21.6,last_inspection_days:367,risk_score:79,predicted_failure_months:11,recommendation:"Perform borescope inspection and review chloride control",engineer_notes:"Temperature excursions and chloride spikes align with pitting risk."},
+      {asset_id:"PL-144",asset_type:"Pipeline",site:"West Pad",system:"Injection line",material:"Carbon steel",environment:"High-velocity brine",corrosion_mechanism:"Erosion-corrosion",corrosion_rate_mpy:22.4,wall_loss_pct:36.9,last_inspection_days:298,risk_score:94,predicted_failure_months:4,recommendation:"Reduce velocity where feasible and inspect downstream bends",engineer_notes:"Recent pressure drop and solids carryover indicate erosion-corrosion hot spot."},
+      {asset_id:"TK-109",asset_type:"Storage tank",site:"South Terminal",system:"Produced water tank",material:"Carbon steel",environment:"Water bottom",corrosion_mechanism:"MIC under deposits",corrosion_rate_mpy:14.2,wall_loss_pct:28.1,last_inspection_days:441,risk_score:88,predicted_failure_months:7,recommendation:"Clean deposits and sample microbial activity before repair decision",engineer_notes:"Sludge layer and under-deposit corrosion suspected at annular plate."},
+      {asset_id:"PL-088",asset_type:"Pipeline",site:"Central Corridor",system:"Oil transfer line",material:"Carbon steel",environment:"Insulated outdoor run",corrosion_mechanism:"CUI",corrosion_rate_mpy:8.4,wall_loss_pct:19.8,last_inspection_days:730,risk_score:81,predicted_failure_months:12,recommendation:"Remove insulation at suspect segments and run external inspection",engineer_notes:"Thermal cycling and damaged jacketing make CUI plausible."},
+      {asset_id:"VL-015",asset_type:"Valve",site:"North Field",system:"Well pad manifold",material:"Carbon steel",environment:"Sour wet gas",corrosion_mechanism:"Localized sulfide corrosion",corrosion_rate_mpy:11.3,wall_loss_pct:16.2,last_inspection_days:190,risk_score:67,predicted_failure_months:18,recommendation:"Verify wall thickness near flange and monitor inhibitor residuals",engineer_notes:"Localized corrosion near stagnant zone; not yet above critical threshold."},
+      {asset_id:"SS-410",asset_type:"Sewer force main",site:"East Basin",system:"Pressurized sewer",material:"Ductile iron",environment:"High sulfide wastewater",corrosion_mechanism:"MIC internal corrosion",corrosion_rate_mpy:13.9,wall_loss_pct:25.5,last_inspection_days:502,risk_score:86,predicted_failure_months:8,recommendation:"Increase inspection frequency and evaluate chemical dosing",engineer_notes:"Crown corrosion observed in adjacent gravity segment."},
+      {asset_id:"PL-302",asset_type:"Pipeline",site:"Remote Gathering",system:"Multiphase line",material:"Carbon steel",environment:"Wet gas with sand",corrosion_mechanism:"Erosion-corrosion",corrosion_rate_mpy:19.1,wall_loss_pct:33.8,last_inspection_days:624,risk_score:93,predicted_failure_months:5,recommendation:"Inspect high-flow bends and review sand management controls",engineer_notes:"Sand production increased after new well tie-in; high-risk bend geometry."},
+      {asset_id:"TK-055",asset_type:"Storage tank",site:"West Pad",system:"Chemical storage",material:"Fiberglass",environment:"Outdoor exposure",corrosion_mechanism:"UV/weathering degradation",corrosion_rate_mpy:2.1,wall_loss_pct:4.5,last_inspection_days:365,risk_score:42,predicted_failure_months:36,recommendation:"Schedule routine visual inspection",engineer_notes:"Non-metallic tank has minor surface wear; no immediate corrosion threat."},
+      {asset_id:"PL-260",asset_type:"Pipeline",site:"Central Corridor",system:"Condensate line",material:"Carbon steel",environment:"Intermittent wetting",corrosion_mechanism:"Under-deposit corrosion",corrosion_rate_mpy:10.6,wall_loss_pct:22.9,last_inspection_days:455,risk_score:78,predicted_failure_months:13,recommendation:"Review pigging records and inspect low points",engineer_notes:"Intermittent wetting and solids accumulation at low point increase risk."},
+      {asset_id:"HX-091",asset_type:"Heat exchanger",site:"Refinery Unit 1",system:"Amine loop",material:"Carbon steel",environment:"Amine acid gas service",corrosion_mechanism:"Amine corrosion",corrosion_rate_mpy:7.9,wall_loss_pct:17.5,last_inspection_days:336,risk_score:72,predicted_failure_months:16,recommendation:"Check amine chemistry and inspect tube bundle",engineer_notes:"Rich amine service and elevated acid gas loading may accelerate loss."},
+      {asset_id:"PL-005",asset_type:"Pipeline",site:"North Field",system:"Legacy oil line",material:"Carbon steel",environment:"Buried soil",corrosion_mechanism:"External soil corrosion",corrosion_rate_mpy:15.6,wall_loss_pct:29.7,last_inspection_days:801,risk_score:90,predicted_failure_months:6,recommendation:"Run close interval survey and schedule excavation at anomaly",engineer_notes:"CP interruption history and soil resistivity suggest external corrosion risk."}
+    ];
+
+    const terms = [
+      ["Asset integrity", "Keeping physical infrastructure safe, compliant, and fit for service."],
+      ["Corrosion rate", "Estimated material loss over time, often expressed in mils per year."],
+      ["Wall loss", "Percentage of original wall thickness lost to corrosion or erosion."],
+      ["MIC", "Microbiologically influenced corrosion."],
+      ["CUI", "Corrosion under insulation, often hidden until inspection exposes it."],
+      ["Mitigation", "Action to reduce risk: coating, chemical treatment, repair, replacement, or monitoring."],
+      ["Decision support", "Software that organizes evidence while engineers remain accountable."],
+      ["Human-in-the-loop", "AI drafts or ranks evidence, and a domain expert reviews before action."]
+    ];
+
+    function band(score) {
+      if (score >= 85) return "Critical";
+      if (score >= 70) return "High";
+      if (score >= 50) return "Medium";
+      return "Low";
+    }
+    function colorFor(b) {
+      return {Critical:"#b91c1c", High:"#dc6b19", Medium:"#c9970b", Low:"#0f766e"}[b] || "#245c83";
+    }
+    function tokens(text) {
+      return String(text).toLowerCase().replace(/[^a-z0-9\/\s-]/g, " ").split(/\s+/).filter(t => t.length > 2);
+    }
+    function doc(row) {
+      return [
+        row.asset_id, row.asset_type, row.site, row.system, row.material, row.environment,
+        row.corrosion_mechanism, row.recommendation, row.engineer_notes,
+        `corrosion rate ${row.corrosion_rate_mpy}`, `wall loss ${row.wall_loss_pct}`,
+        `risk score ${row.risk_score}`, `failure ${row.predicted_failure_months} months`
+      ].join(" ");
+    }
+    function scoreRow(row, query) {
+      const q = tokens(query);
+      const d = tokens(doc(row));
+      const dSet = new Set(d);
+      let hits = 0;
+      q.forEach(t => { if (dSet.has(t)) hits += 1; });
+      const riskBoost = row.risk_score >= 70 && /risk|high|critical|mitigation|failure|review|concern/i.test(query) ? 2 : 0;
+      const mechBoost = /mic|erosion|cui|pitting|sulfide|soil|deposit/i.test(query) && new RegExp(row.corrosion_mechanism.split(" ")[0], "i").test(query) ? 2 : 0;
+      return Number(((hits + riskBoost + mechBoost) / Math.max(q.length, 1)).toFixed(3));
+    }
+    function retrieve() {
+      const query = document.getElementById("query").value;
+      const matches = rows
+        .map(r => ({...r, risk_band: band(r.risk_score), retrieval_score: scoreRow(r, query)}))
+        .sort((a,b) => b.retrieval_score - a.retrieval_score || b.risk_score - a.risk_score)
+        .slice(0, 5);
+      renderResults(matches);
+      renderBrief(matches, query);
+    }
+    function renderMetrics() {
+      const high = rows.filter(r => r.risk_score >= 70).length;
+      const avg = (rows.reduce((s,r) => s + r.risk_score, 0) / rows.length).toFixed(1);
+      const overdue = rows.filter(r => r.last_inspection_days > 365).length;
+      const metrics = [
+        ["Assets", rows.length, "Rows available for retrieval"],
+        ["High / Critical", high, "Prioritized for expert review"],
+        ["Avg risk score", avg, "Across sample dataset"],
+        ["Overdue inspections", overdue, "More than 365 days since inspection"]
+      ];
+      document.getElementById("metrics").innerHTML = metrics.map(m => `
+        <div class="panel span-3">
+          <div class="metric-label">${m[0]}</div>
+          <div class="metric-value">${m[1]}</div>
+          <div class="metric-detail">${m[2]}</div>
+        </div>`).join("");
+    }
+    function renderResults(matches) {
+      const cols = ["retrieval_score","asset_id","site","corrosion_mechanism","wall_loss_pct","risk_score","predicted_failure_months","recommendation"];
+      document.getElementById("results").innerHTML = makeTable(matches, cols);
+    }
+    function renderBrief(matches, query) {
+      const lead = matches[0];
+      const high = matches.filter(r => r.risk_score >= 70).length;
+      const mechanisms = [...new Set(matches.map(r => r.corrosion_mechanism))].slice(0,4).join(", ");
+      document.getElementById("brief").textContent =
+`Query: ${query}
+
+Most relevant asset: ${lead.asset_id} at ${lead.site} (${lead.asset_type})
+
+Why it surfaced:
+- Risk score ${lead.risk_score} with ${lead.wall_loss_pct}% wall loss and ${lead.corrosion_rate_mpy} mpy corrosion rate.
+- Mechanism: ${lead.corrosion_mechanism}.
+- Field context: ${lead.engineer_notes}
+
+Recommended human review:
+- Validate the retrieved evidence with a corrosion/materials engineer.
+- Check whether the mitigation recommendation matches the latest inspection and operating conditions.
+- Route uncertain or safety-critical cases to expert review before any automated report is issued.
+
+Pattern across retrieved rows:
+- ${high} of ${matches.length} retrieved rows are high or critical risk.
+- Common mechanisms in the evidence set: ${mechanisms}.`;
+    }
+    function makeTable(data, cols) {
+      const header = `<tr>${cols.map(c => `<th>${c.replaceAll("_", " ")}</th>`).join("")}</tr>`;
+      const body = data.map(r => `<tr>${cols.map(c => {
+        if (c === "risk_score") return `<td><span class="pill ${band(r[c])}">${r[c]} ${band(r[c])}</span></td>`;
+        return `<td>${r[c]}</td>`;
+      }).join("")}</tr>`).join("");
+      return header + body;
+    }
+    function renderBars() {
+      const ranked = [...rows].sort((a,b) => a.predicted_failure_months - b.predicted_failure_months).slice(0, 10);
+      document.getElementById("bars").innerHTML = ranked.map(r => {
+        const width = Math.max(6, 100 - (r.predicted_failure_months / 44 * 100));
+        return `<div class="bar-row">
+          <strong>${r.asset_id}</strong>
+          <div class="bar-track"><div class="bar-fill" style="width:${width}%;background:${colorFor(band(r.risk_score))}"></div></div>
+          <span>${r.predicted_failure_months} mo</span>
+        </div>`;
+      }).join("");
+    }
+    function renderScatter() {
+      const maxRate = Math.max(...rows.map(r => r.corrosion_rate_mpy));
+      const maxLoss = Math.max(...rows.map(r => r.wall_loss_pct));
+      const el = document.getElementById("scatter");
+      el.innerHTML = rows.map(r => {
+        const left = (r.corrosion_rate_mpy / maxRate) * 96;
+        const bottom = (r.wall_loss_pct / maxLoss) * 94;
+        return `<div class="dot" title="${r.asset_id}: ${r.corrosion_mechanism}, risk ${r.risk_score}" style="left:${left}%;bottom:${bottom}%;background:${colorFor(band(r.risk_score))}"></div>`;
+      }).join("");
+    }
+    function renderTerms() {
+      document.getElementById("terms").innerHTML = terms.map(t => `<div class="term"><strong>${t[0]}</strong><span>${t[1]}</span></div>`).join("");
+    }
+    function renderAllRows() {
+      const enriched = rows.map(r => ({...r, risk_band: band(r.risk_score)})).sort((a,b) => b.risk_score - a.risk_score);
+      const cols = ["asset_id","asset_type","site","corrosion_mechanism","corrosion_rate_mpy","wall_loss_pct","last_inspection_days","risk_score","predicted_failure_months","recommendation"];
+      document.getElementById("allRows").innerHTML = makeTable(enriched, cols);
+    }
+
+    document.getElementById("run").addEventListener("click", retrieve);
+    renderMetrics();
+    renderBars();
+    renderScatter();
+    renderTerms();
+    renderAllRows();
+    retrieve();
+  </script>
+</body>
+</html>

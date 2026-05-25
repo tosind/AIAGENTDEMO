@@ -9,6 +9,11 @@ build/
 *.log
 *.tmp
 
+# --- Node / Vite ---
+node_modules/
+.vite/
+npm-debug.log*
+
 # --- Jupyter ---
 .ipynb_checkpoints/
 
@@ -24,6 +29,7 @@ vectorstore/faiss_index/
 # --- Environment Secrets ---
 .env
 .env.*
+!.env.example
 
 # --- OS Files ---
 .DS_Store

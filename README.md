@@ -1,185 +1,179 @@
-# 🌍 SDG Insight Chatbot (RAG-powered)
+# Enterprise AI Demo Suite
 
-A Retrieval-Augmented Generation (RAG) chatbot that provides intelligent answers based on Sustainable Development Goals (SDG) indicators. Built with LangChain, FAISS, Streamlit, and HuggingFace models.
+Fast prototype adapted from the open-source MIT-licensed `yashdew3/ragbot` Streamlit RAG starter.
 
+This version is tailored for the Genesis Data Solutions interview conversation, but it now includes multiple enterprise AI demos. It demonstrates a practical "RAG plus workflow" pattern:
 
----
+1. Convert each corrosion / asset integrity row into a retrievable evidence chunk.
+2. Retrieve relevant rows from a natural-language query.
+3. Visualize the matching evidence with risk charts and an evidence table.
+4. Generate a deterministic engineer-review briefing that keeps a human expert in the loop.
+5. Show adjacent enterprise agent patterns for IT operations, report drafting, approval gates, and audit trails.
 
-## 📚 Project Overview
+No API key or hosted LLM is required. The retrieval layer uses local TF-IDF-style similarity so the demo starts quickly and is easy to explain.
 
-This chatbot helps users explore SDG data by answering natural language questions.  
-It uses:
+## Fastest Demo
 
-- **Document loading**: CSV data → cleaned & chunked
-- **Embedding**: `sentence-transformers/all-MiniLM-L6-v2` 
-- **Vector store**: FAISS for fast semantic retrieval
-- **LLM**: `google/flan-t5-base` via HuggingFaceHub 
-- **Frontend**: Streamlit-based chatbot UI
+Run the live React app:
 
----
-
-## 📁 Project Structure
-
-```bash
-rag-chatbot/
-│
-├── data/                       # SDG dataset (CSV)
-│   └── sdg.csv
-│
-├── vectorstore/               # FAISS index
-│   └── faiss_index/
-│
-├── chatbot/                   # Core modules
-│   ├── __init__.py
-│   ├── data_loader.py         # CSV to documents
-│   ├── rag_pipeline.py        # Vector store builder
-│   ├── generate_sample_qa.py  # Script to export sample Q&A
-│   └── app.py                 # Streamlit chatbot UI
-│
-├── app/                       # Streamlit
-│   └── app.py                 # Streamlit chatbot UI
-│
-├── sample_outputs/            # Sample generated Q&A
-│   └── sample_qa.csv
-│
-├── .env                       # API keys
-├── requirements.txt           # Libraries
-└── README.md                  # Project overview
-
+```powershell
+npm install
+npm run dev -- --port 5173
 ```
 
----
+Then open:
 
-## 🛠️ Tech Stack
-
-
-| Component         | Technology                                |
-| ----------------- | ------------------------                  |
-| LLM               | `google/flan-t5-base via HuggingFaceHub`  |
-| Embeddings        | `sentence-transformers/all-MiniLM-L6-v2`  |
-| Vector Store      | `FAISS`                                   |
-| Frameworks        | `LangChain`                               |
-| Dataset Source    | `World Bank SDG Indicators`              |
-| Dashboard         | `Streamlit`                               |
-
----
-
----
-## 📦 Installation
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com:yashdew3/ragbot.git
-cd rag-chatbot
-
+```text
+http://127.0.0.1:5173
 ```
 
----
-### 2. Create Virtual Environment
-```bash
-python -m venv venv
-source venv/bin/activate     # on Windows: venv\Scripts\activate
+The app is a Vite + React implementation with live stateful controls. Query text, filters, triage goals, report assumptions, approval states, and chat panels all update the UI.
+
+Direct project links:
+
+- Overview: `http://127.0.0.1:5173/#overview`
+- Genesis input-data RAG: `http://127.0.0.1:5173/#corrosion`
+- Cyber SOC agent: `http://127.0.0.1:5173/#cyber`
+- Ops agent console: `http://127.0.0.1:5173/#ops`
+- Report copilot: `http://127.0.0.1:5173/#report`
+- Approval ledger: `http://127.0.0.1:5173/#approval`
+
+For a no-dependency fallback, open this file directly in a browser:
+
+```text
+static_demo/index.html
 ```
 
----
-### 3. Install Dependencies
-```bash
+The static demo has no Python or npm dependencies.
+
+The original Genesis-only page is preserved here:
+
+```text
+static_demo/genesis-input-rag.html
+```
+
+## Live RAG Database
+
+Recommended database: Supabase Postgres with `pgvector`.
+
+Why this is the right prototype fit:
+
+- free tier is enough for this small Genesis sample
+- Postgres stores structured asset metadata and vector chunks in one place
+- `pgvector` supports similarity retrieval without a separate vector-only vendor
+- RLS can stay enabled, with no anonymous direct access to the RAG tables
+- the browser never receives the service role key or database URL credentials used for writes
+
+Start the local API and Vite together:
+
+```powershell
+npm run dev:full
+```
+
+For database setup:
+
+1. Create or choose a Supabase project.
+2. Apply `supabase/migrations/20260525_genesis_live_rag.sql`.
+3. Copy `.env.example` to `.env`.
+4. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+5. Restart `npm run dev:full`.
+6. Open `http://127.0.0.1:5173/#corrosion`, then use **Check DB**, **Seed sample**, and **Ask live DB**.
+
+The local API lives at `http://127.0.0.1:8787`. It creates deterministic 384-dimension embeddings server-side so the demo is free and does not send sample data to a third-party model API. This can later be swapped for OpenAI, Gemini, or a local embedding model without changing the UI.
+
+## Included Demos
+
+- **Overview**: the high-level capability story and call talk track.
+- **Input Data RAG**: corrosion / asset-integrity evidence retrieval and visualization.
+- **Cyber SOC Agent**: alert correlation, runbook retrieval, containment recommendations, and approval gates.
+- **Ops Agent Console**: enterprise incident triage, runbook selection, and escalation planning.
+- **Report Copilot**: draft technical report with explicit citations and assumptions.
+- **Approval + Audit**: human-in-the-loop gatekeeping and decision ledger.
+
+Each demo includes:
+
+- a demo script panel
+- live charts or visual workflow maps
+- stateful controls
+- a project-specific local chat assistant
+- named agent avatar, role, and personality card
+- evidence tables or audit trails
+
+## Demo Story
+
+Use this framing:
+
+> I have not built a corrosion-domain model before, but I have built the same operational pattern: ingest structured operational data, rank the relevant evidence, surface risk factors, keep a human approval step, and produce a reviewable output. This prototype shows how that pattern could map to asset integrity data.
+
+## Optional Streamlit Version
+
+```powershell
+cd C:\Users\THINKPAD\Documents\Codex\2026-05-06\find-more-lmia-jobs-pull-context\genesis-input-rag-visualizer
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-```
----
-### 4. Set Environment Variables
-Create a .env file in the root:
-```bash
-HUGGINGFACEHUB_API_TOKEN=your_huggingface_api_key
-```
-🔑 Get a free API key from [https://huggingface.co/settings/tokens](https://huggingface.co/settings/tokens)
-
----
-## 🧪 Sample Q&A Export (Optional)
-If you want to generate sample questions/answers:
-```bash
-# Use generate_sample_qa.py (optional)
-python chatbot/generate_sample_qa.py
+streamlit run app\app.py
 ```
 
----
-## 🧠 How It Works
+## Key Screens
 
-1. Data Loading – Loads & previews `sdg.csv`
+- Asset risk metrics
+- Corrosion mechanism filters
+- Natural-language retrieval over input rows
+- Retrieved evidence table with similarity scores
+- Engineer review briefing
+- Risk matrix: corrosion rate vs wall loss
+- Predicted failure-window chart
+- Full evidence export
+- Incident queue prioritization
+- Agent plan / runbook handoff
+- Citation pack for generated reports
+- Approval ledger for risky actions
+- Project-specific chat panels for live Q&A during the walkthrough
 
-2. Document Conversion – Chunks data into LangChain-compatible documents
+## Recommended Walkthrough
 
-3. Embedding + FAISS – Converts docs into embeddings, stores in `FAISS`
+1. Start at **Overview** and use the 60-second capability story.
+2. Move to **Input Data RAG** for the Genesis-specific corrosion/asset integrity fit.
+3. Move to **Cyber SOC Agent** to show alert correlation, RAG runbooks, and containment approval.
+4. Move to **Ops Agent Console** to show broader enterprise agent capability.
+5. Move to **Report Copilot** to show cited generation, assumptions, and reviewability.
+6. Finish with **Approval Ledger** to show governance, human review, and auditability.
 
-4. QA Chain – Uses **`flan-t5-base`** + retrieved chunks to generate answers
+## Sample Queries
 
-5. Chat UI – Streamlit frontend for question answering
+- Which assets show high corrosion risk and need mitigation review?
+- Find MIC-related wastewater assets with overdue inspections.
+- Which pipelines have erosion-corrosion risk and short predicted failure windows?
+- Show assets where wall loss and corrosion rate both look concerning.
+- What evidence should an engineer review before approving a mitigation recommendation?
 
----
+## Data Schema
 
+The default sample CSV is `data/genesis_corrosion_sample.csv`.
 
-## 💬 Sample Questions
+Required columns:
 
-| Question                                                    | Answer    |
-| ----------------------------------------------------------- | --------- |
-| What is the access to electricity in rural areas in Africa? | `68.98945175`                               |
-| How has access to clean fuels changed since 2000?           | `East Asia & Pacific (excluding low income)`|
-| Which countries lead in renewable energy use?               | `East Asia & Pacific`                       |
+- `asset_id`
+- `asset_type`
+- `site`
+- `system`
+- `material`
+- `environment`
+- `corrosion_mechanism`
+- `corrosion_rate_mpy`
+- `wall_loss_pct`
+- `last_inspection_days`
+- `risk_score`
+- `predicted_failure_months`
+- `recommendation`
+- `engineer_notes`
 
+## Next Upgrade
 
-### 📂 View full list in: `sample_outputs/sample_qa.csv`
----
+If Genesis wants a deeper demo, replace TF-IDF with embeddings and a vector store:
 
-## ✅ Run the Chatbot
-
-```bash
-streamlit run chatbot/app.py
-```
-
----
-## 📩 Requirements
-
-- **Python 3.8+**
-- Libraries listed in `requirements.txt`
-
----
-
-## 💡 Use Cases
-
-- Data analytics dashboards
-
-- Automated report Q&A bots
-
-- Domain-specific chat assistants (healthcare, finance, education)
-
-- Research exploration tools
-
-- Internal tools for enterprise CSV datasets
-
----
-
-## 🔐 Privacy & Offline Use
-This chatbot supports offline embeddings using Hugging Face or Llama models. You are free from vendor lock-in and API rate limits.
-
-
-
----
-## 🚀 Demo
-
-![App Screenshot](https://github.com/yashdew3/ragbot/blob/main/sample_outputs/screenshot.png)
-> A Streamlit UI lets users ask questions like:  
-> _"Which countries lead in renewable energy use?"_
-
----
-
-## 🤝 Contributing
-Contributions, issues, and feature requests are welcome! Feel free to check the [issues page](https://github.com/yashdew3/ragbot/issues) (if you have one) or open a new issue to discuss changes. Pull requests are also appreciated.
-
----
-
-## 🧑‍💻 Author
-
-- Built by **Yash Dewangan**
-- Github: [YashDewangan](https://github.com/yashdew3)
-- Email: [yashdew06@gmail.com](mailto:yashdew06@gmail.com)
-- Linkedin: [YashDewangan](https://www.linkedin.com/in/yash-dewangan/)
+- `sentence-transformers/all-MiniLM-L6-v2` for embeddings
+- FAISS for local vector search
+- an LLM only for draft report generation, never final engineering authority
+- source attribution for each generated paragraph

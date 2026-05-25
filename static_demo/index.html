@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content="0; url=http://127.0.0.1:5173" />
+    <title>Opening Enterprise AI Demo Suite</title>
+    <style>
+      body {
+        margin: 0;
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        font-family: "Bahnschrift", "Aptos", "Segoe UI", sans-serif;
+        background: #fff;
+        color: #050505;
+      }
+      main {
+        width: min(620px, calc(100vw - 40px));
+        border: 1px solid #dfdfd8;
+        border-radius: 8px;
+        padding: 24px;
+      }
+      h1 {
+        margin: 0;
+        font-family: "Cascadia Mono", Consolas, monospace;
+        text-transform: uppercase;
+        font-size: 30px;
+      }
+      p { color: #666; line-height: 1.5; }
+      a { color: #ff4d1d; font-weight: 800; }
+    </style>
+    <script>
+      window.location.replace("http://127.0.0.1:5173");
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Opening live demo</h1>
+      <p>The live Enterprise AI Demo Suite runs at <a href="http://127.0.0.1:5173">http://127.0.0.1:5173</a>.</p>
+      <p>If it does not open, start it with <code>npm run dev -- --port 5173</code>.</p>
+    </main>
+  </body>
+</html>
