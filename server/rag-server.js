@@ -9,6 +9,7 @@ const app = express();
 const port = Number(process.env.RAG_API_PORT || 8787);
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+const localChunks = rowsToChunks(loadSampleRows());
 
 app.use(cors({ origin: [/^http:\/\/127\.0\.0\.1:\d+$/, /^http:\/\/localhost:\d+$/] }));
 app.use(express.json({ limit: "1mb" }));
@@ -26,12 +27,32 @@ function getSupabase() {
 
 function missingConfigResponse() {
   return {
-    ok: false,
+    ok: true,
     configured: false,
     databaseReady: false,
-    message: "Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env, then restart npm run api.",
-    expectedEnv: ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"]
+    fallbackReady: true,
+    chunkCount: localChunks.length,
+    mode: "local-api",
+    message: "Local RAG API is ready with sample evidence. Supabase pgvector can be connected later for persistent storage."
   };
+}
+
+function cosineSimilarity(left, right) {
+  return left.reduce((sum, value, index) => sum + value * (right[index] || 0), 0);
+}
+
+function matchLocalChunks(query, matchCount, threshold) {
+  const queryEmbedding = embedText(query);
+  return localChunks
+    .map((chunk, index) => ({
+      id: index + 1,
+      ...chunk,
+      similarity: cosineSimilarity(queryEmbedding, chunk.embedding)
+    }))
+    .filter((chunk) => chunk.similarity > threshold)
+    .sort((a, b) => b.similarity - a.similarity || Number(b.risk_score || 0) - Number(a.risk_score || 0))
+    .slice(0, matchCount)
+    .map(({ embedding, ...chunk }) => chunk);
 }
 
 app.get("/api/rag/health", async (_request, response) => {
@@ -69,7 +90,11 @@ app.get("/api/rag/health", async (_request, response) => {
 app.post("/api/rag/seed", async (_request, response) => {
   const supabase = getSupabase();
   if (!supabase) {
-    response.status(409).json(missingConfigResponse());
+    response.json({
+      ...missingConfigResponse(),
+      inserted: localChunks.length,
+      message: `Local sample evidence is loaded in API memory (${localChunks.length} chunks).`
+    });
     return;
   }
 
@@ -99,18 +124,24 @@ app.post("/api/rag/seed", async (_request, response) => {
 });
 
 app.post("/api/rag/query", async (request, response) => {
-  const supabase = getSupabase();
-  if (!supabase) {
-    response.status(409).json(missingConfigResponse());
-    return;
-  }
-
   const query = String(request.body?.query || "").trim();
   const matchCount = Math.min(Math.max(Number(request.body?.topK || 6), 1), 12);
   const threshold = Number.isFinite(Number(request.body?.threshold)) ? Number(request.body.threshold) : 0.08;
 
   if (!query) {
     response.status(400).json({ ok: false, message: "Query is required." });
+    return;
+  }
+
+  const supabase = getSupabase();
+  if (!supabase) {
+    const matches = matchLocalChunks(query, matchCount, threshold);
+    response.json({
+      ...missingConfigResponse(),
+      query,
+      matches,
+      answer: buildRagBriefing(query, matches)
+    });
     return;
   }
 

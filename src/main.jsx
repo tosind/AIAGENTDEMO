@@ -524,7 +524,13 @@ function LiveRagPanel({ fallbackQuery }) {
     setBusy(true);
     try {
       const payload = await ragRequest("/api/rag/seed", { method: "POST" });
-      setHealth((current) => ({ ...(current || {}), configured: true, databaseReady: true, chunkCount: payload.inserted }));
+      setHealth((current) => ({
+        ...(current || {}),
+        configured: Boolean(payload.configured),
+        databaseReady: Boolean(payload.databaseReady),
+        fallbackReady: Boolean(payload.fallbackReady),
+        chunkCount: payload.inserted || payload.chunkCount
+      }));
       setMessage(payload.message);
     } catch (error) {
       setMessage(error.message);
@@ -543,8 +549,14 @@ function LiveRagPanel({ fallbackQuery }) {
         body: JSON.stringify({ query, topK: 6, threshold: 0.04 })
       });
       setResult(payload);
-      setHealth((current) => ({ ...(current || {}), configured: true, databaseReady: true }));
-      setMessage(`Retrieved ${payload.matches.length} live DB chunks.`);
+      setHealth((current) => ({
+        ...(current || {}),
+        configured: Boolean(payload.configured),
+        databaseReady: Boolean(payload.databaseReady),
+        fallbackReady: Boolean(payload.fallbackReady),
+        chunkCount: payload.chunkCount || current?.chunkCount
+      }));
+      setMessage(`Retrieved ${payload.matches.length} ${payload.databaseReady ? "Supabase chunks" : "local API chunks"}.`);
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -560,30 +572,33 @@ function LiveRagPanel({ fallbackQuery }) {
     ? "Connected"
     : health?.configured
       ? "Migration needed"
+      : health?.fallbackReady
+        ? "Local API"
       : health
-        ? "Credentials needed"
+        ? "API offline"
         : "Checking";
   const matches = result?.matches || [];
+  const isDatabaseMode = Boolean(health?.databaseReady);
 
   return (
     <section className="panel span12 liveRagPanel">
-      <div className="sectionKicker">Live database RAG</div>
+      <div className="sectionKicker">{isDatabaseMode ? "Live database RAG" : "Live local RAG API"}</div>
       <div className="liveRagHeader">
-        <h2>Supabase evidence search</h2>
+        <h2>{isDatabaseMode ? "Supabase evidence search" : "Local evidence search"}</h2>
         <div className={`liveStatus ${cls(status)}`}>{status}</div>
       </div>
       <div className="liveRagMeta">
         <span><b>API</b>{RAG_API_BASE}</span>
         <span><b>Chunks</b>{health?.chunkCount ?? "Unknown"}</span>
-        <span><b>Exposure</b>Service key stays server-side</span>
+        <span><b>Mode</b>{isDatabaseMode ? "Supabase pgvector" : "Server-side local index"}</span>
       </div>
       <p>{message}</p>
       <form className="liveRagQuery" onSubmit={queryDatabase}>
         <textarea value={query} onChange={(event) => setQuery(event.target.value)} />
         <div className="liveRagActions">
-          <button type="button" className="smallButton" onClick={checkHealth} disabled={busy}>Check DB</button>
+          <button type="button" className="smallButton" onClick={checkHealth} disabled={busy}>Check RAG</button>
           <button type="button" className="smallButton" onClick={seedDatabase} disabled={busy}>Seed sample</button>
-          <button type="submit" disabled={busy}>{busy ? "Working..." : "Ask live DB"}</button>
+          <button type="submit" disabled={busy}>{busy ? "Working..." : "Ask RAG API"}</button>
         </div>
       </form>
       {result?.answer && <pre className="brief liveBrief">{result.answer}</pre>}
